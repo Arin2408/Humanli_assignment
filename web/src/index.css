@@ -1,0 +1,95 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/instrument-sans';
+
+@theme {
+  --font-sans: 'Instrument Sans Variable', system-ui, sans-serif;
+  --color-brand: #0f6b62;
+  --color-brand-dark: #0b524b;
+  --color-brand-soft: #e3f1ee;
+  --color-ink: #10211f;
+  --color-ink-soft: #1c3431;
+  --color-canvas: #f5f7f7;
+  --color-line: #dfe5e4;
+  --color-control: #b4c1bf;
+  --color-muted: #5b6b69;
+  /* Overlays only. Cards are flat with a border: one way to show elevation, never both. */
+  --shadow-overlay: 0 0 0 1px rgb(16 33 31 / 0.08), 0 12px 32px -8px rgb(16 33 31 / 0.22);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@layer base {
+  html { scrollbar-color: var(--color-control) transparent; }
+  body { @apply bg-canvas text-ink text-[15px] antialiased; caret-color: var(--color-brand); }
+  ::selection { background: var(--color-brand-soft); color: var(--color-brand-dark); }
+  h1, h2 { @apply text-balance; letter-spacing: -0.02em; }
+  button, select { @apply cursor-pointer; }
+  button:disabled, select:disabled { @apply cursor-not-allowed opacity-50; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-brand; }
+  input, textarea, select { accent-color: var(--color-brand); }
+  a { text-underline-offset: 3px; }
+  /* Counts and dates line up in lists and tables. */
+  table, nav[aria-label='Pages'], time { font-variant-numeric: tabular-nums; }
+}
+
+@utility btn {
+  @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold whitespace-nowrap select-none;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 160ms var(--ease-out);
+  /* Press feedback: the control visibly answers the click. */
+  &:active:not(:disabled) { transform: scale(0.97); }
+}
+
+@utility field {
+  @apply min-h-10 w-full rounded-lg border border-control bg-white px-3 py-2 text-sm placeholder:text-muted;
+  transition: border-color 150ms ease;
+  &:hover:not(:focus, :disabled) { border-color: var(--color-muted); }
+  &:focus { @apply border-brand outline-2 -outline-offset-1 outline-brand; }
+  /* Only after the user has interacted, so an untouched form never starts red. */
+  &:user-invalid { @apply border-red-700; }
+}
+
+@layer components {
+  .btn-primary { @apply btn bg-brand text-white hover:bg-brand-dark; }
+  .btn-secondary { @apply btn border border-control bg-white hover:border-muted hover:bg-canvas; }
+  .btn-danger { @apply btn bg-red-700 text-white hover:bg-red-800; }
+  .select { @apply field appearance-none pr-9; }
+  .panel { @apply rounded-xl border border-line bg-white; }
+  .panel-title { @apply border-b border-line px-5 py-3.5 text-sm font-semibold; }
+  .popover {
+    @apply rounded-xl bg-white;
+    box-shadow: var(--shadow-overlay);
+    /* Grows from the bell that opened it. */
+    transform-origin: top right;
+    transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out);
+    @starting-style { opacity: 0; transform: scale(0.96) translateY(-4px); }
+  }
+  .row-link { transition: background-color 120ms ease; }
+}
+
+dialog[open] {
+  box-shadow: var(--shadow-overlay);
+  transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+  @starting-style { opacity: 0; transform: scale(0.96); }
+}
+dialog::backdrop {
+  background: rgb(16 33 31 / 0.5);
+  transition: opacity 200ms ease;
+}
+dialog[open]::backdrop {
+  @starting-style { opacity: 0; }
+}
+
+.toast {
+  transition: opacity 300ms ease, transform 400ms var(--ease-out);
+  @starting-style { opacity: 0; transform: translateY(16px); }
+}
+
+/* Lists fade slightly while the next page loads, instead of jumping or blanking. */
+[aria-busy='true'] { opacity: 0.6; transition: opacity 150ms ease; }
+
+/* Reduced motion means no movement, not no feedback: fades stay, scaling and sliding go. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; }
+  .btn:active:not(:disabled), .btn-primary:active, .btn-secondary:active, .btn-danger:active { transform: none !important; }
+  .popover, dialog[open], .toast { @starting-style { transform: none; } }
+  .popover, .toast { transform: none; }
+}

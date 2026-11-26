@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: mini-helpdesk-api
+    runtime: docker
+    plan: free
+    rootDir: api
+    healthCheckPath: /api/v1/health
+    envVars:
+      - { key: DATABASE_URL, sync: false }
+      - { key: CORS_ORIGINS, sync: false }
+      - { key: JWT_SECRET, generateValue: true }
+      - { key: TRUST_PROXY, value: '1' }

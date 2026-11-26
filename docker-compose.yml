@@ -1,0 +1,20 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: helpdesk, POSTGRES_PASSWORD: helpdesk, POSTGRES_DB: helpdesk }
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck: { test: [CMD-SHELL, pg_isready -U helpdesk], interval: 3s, retries: 20 }
+  api:
+    build: ./api
+    environment:
+      DATABASE_URL: postgresql://helpdesk:helpdesk@db:5432/helpdesk
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env (see .env.example)}
+      CORS_ORIGINS: http://localhost:8080
+    ports: ['4000:4000']
+    depends_on: { db: { condition: service_healthy } }
+  web:
+    build: ./web
+    ports: ['8080:80']
+    depends_on: [api]
+volumes:
+  db:

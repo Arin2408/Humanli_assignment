@@ -1,0 +1,140 @@
+openapi: 3.0.3
+info:
+  title: Mini Helpdesk API
+  version: 1.0.0
+  description: "Log in, then send the token as `Authorization: Bearer <token>`. All errors share the `Error` shape."
+servers: [{ url: /api/v1 }]
+security: [{ bearer: [] }]
+tags: [{ name: Auth }, { name: Tickets }, { name: Comments }, { name: Notifications }, { name: Users }, { name: Stats }]
+paths:
+  /health:
+    get: { tags: [Stats], summary: Health check, security: [], responses: { '200': { description: OK } } }
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Create a user account
+      security: []
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Register' } } } }
+      responses: { '201': { description: Token and user }, '409': { $ref: '#/components/responses/Error' }, '422': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/Error' } }
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Log in
+      security: []
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Login' } } } }
+      responses: { '200': { description: Token and user }, '401': { $ref: '#/components/responses/Error' }, '422': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/Error' } }
+  /auth/me:
+    get: { tags: [Auth], summary: Current user, responses: { '200': { description: User }, '401': { $ref: '#/components/responses/Error' } } }
+  /tickets:
+    get:
+      tags: [Tickets]
+      summary: List tickets (own for users, all for admins)
+      parameters:
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/Status' } }
+        - { name: priority, in: query, schema: { $ref: '#/components/schemas/Priority' } }
+        - { name: category, in: query, schema: { $ref: '#/components/schemas/Category' } }
+        - { name: search, in: query, description: 'Title or description', schema: { type: string, maxLength: 100 } }
+        - { name: sort, in: query, schema: { type: string, default: -createdAt, enum: [createdAt, -createdAt, updatedAt, -updatedAt, priority, -priority, status, -status] } }
+        - { name: page, in: query, schema: { type: integer, default: 1, minimum: 1 } }
+        - { name: limit, in: query, schema: { type: integer, default: 10, minimum: 1, maximum: 100 } }
+      responses: { '200': { description: Tickets with pagination meta }, '401': { $ref: '#/components/responses/Error' }, '422': { $ref: '#/components/responses/Error' } }
+    post:
+      tags: [Tickets]
+      summary: Create a ticket (users)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TicketInput' } } } }
+      responses: { '201': { description: Ticket }, '403': { $ref: '#/components/responses/Error' }, '422': { $ref: '#/components/responses/Error' } }
+  /tickets/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get: { tags: [Tickets], summary: Ticket details (owner or admin), responses: { '200': { description: Ticket }, '404': { $ref: '#/components/responses/Error' } } }
+    patch:
+      tags: [Tickets]
+      summary: Edit an open ticket (owner)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TicketPatch' } } } }
+      responses: { '200': { description: Ticket }, '403': { $ref: '#/components/responses/Error' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '422': { $ref: '#/components/responses/Error' } }
+    delete: { tags: [Tickets], summary: "Delete (owner while open, or admin)", responses: { '204': { description: Deleted }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' } } }
+  /tickets/{id}/triage:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    patch:
+      tags: [Tickets]
+      summary: Change status or priority (admin)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Triage' } } } }
+      responses: { '200': { description: Ticket }, '403': { $ref: '#/components/responses/Error' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '422': { $ref: '#/components/responses/Error' } }
+  /tickets/{id}/activity:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get: { tags: [Tickets], summary: Activity log (owner or admin), parameters: [{ $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/Limit' }], responses: { '200': { description: "Activity, oldest first" }, '404': { $ref: '#/components/responses/Error' } } }
+  /tickets/{id}/comments:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get: { tags: [Comments], summary: List comments (owner or admin), parameters: [{ $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/Limit' }], responses: { '200': { description: Comments }, '404': { $ref: '#/components/responses/Error' } } }
+    post:
+      tags: [Comments]
+      summary: Add a comment (owner or admin)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CommentInput' } } } }
+      responses: { '201': { description: Comment }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '422': { $ref: '#/components/responses/Error' } }
+  /notifications:
+    get:
+      tags: [Notifications]
+      summary: Own notifications, newest first
+      parameters:
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: limit, in: query, schema: { type: integer, default: 10 } }
+      responses: { '200': { description: Notifications with unread count in meta } }
+  /notifications/{id}/read:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    patch: { tags: [Notifications], summary: Mark as read, responses: { '200': { description: Notification }, '404': { $ref: '#/components/responses/Error' } } }
+  /users:
+    get:
+      tags: [Users]
+      summary: List accounts (admin)
+      parameters:
+        - { name: role, in: query, schema: { type: string, enum: [USER, ADMIN] } }
+        - { name: search, in: query, description: Name or email, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: limit, in: query, schema: { type: integer, default: 10 } }
+      responses: { '200': { description: Accounts with pagination meta }, '403': { $ref: '#/components/responses/Error' } }
+  /users/{id}/role:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    patch:
+      tags: [Users]
+      summary: Assign a role (admin, not to yourself)
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [role], properties: { role: { type: string, enum: [USER, ADMIN] } } } } } }
+      responses: { '200': { description: Account }, '403': { $ref: '#/components/responses/Error' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '422': { $ref: '#/components/responses/Error' } }
+  /stats:
+    get: { tags: [Stats], summary: "Ticket counts (own for users, all for admins)", responses: { '200': { description: "Counts by status, priority and category" } } }
+components:
+  securitySchemes: { bearer: { type: http, scheme: bearer, bearerFormat: JWT } }
+  parameters:
+    Page: { name: page, in: query, schema: { type: integer, default: 1, minimum: 1 } }
+    Limit: { name: limit, in: query, schema: { type: integer, default: 10, minimum: 1, maximum: 100 } }
+    Id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+  responses:
+    Error: { description: Error, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  schemas:
+    Status: { type: string, enum: [OPEN, IN_PROGRESS, RESOLVED, CLOSED] }
+    Priority: { type: string, enum: [LOW, MEDIUM, HIGH, URGENT] }
+    Category: { type: string, enum: [TECHNICAL, BILLING, ACCOUNT, GENERAL] }
+    Register: { type: object, required: [name, email, password], properties: { name: { type: string, minLength: 2 }, email: { type: string, format: email }, password: { type: string, minLength: 8 } } }
+    Login: { type: object, required: [email, password], properties: { email: { type: string, format: email }, password: { type: string } } }
+    TicketInput:
+      type: object
+      required: [title, description, category]
+      properties:
+        title: { type: string, minLength: 5, maxLength: 140 }
+        description: { type: string, minLength: 10, maxLength: 5000 }
+        category: { $ref: '#/components/schemas/Category' }
+        priority: { $ref: '#/components/schemas/Priority' }
+    TicketPatch:
+      type: object
+      minProperties: 1
+      properties:
+        title: { type: string, minLength: 5, maxLength: 140 }
+        description: { type: string, minLength: 10, maxLength: 5000 }
+        category: { $ref: '#/components/schemas/Category' }
+        priority: { $ref: '#/components/schemas/Priority' }
+    Triage: { type: object, minProperties: 1, properties: { status: { $ref: '#/components/schemas/Status' }, priority: { $ref: '#/components/schemas/Priority' } } }
+    CommentInput: { type: object, required: [body], properties: { body: { type: string, minLength: 1, maxLength: 2000 } } }
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties: { code: { type: string }, message: { type: string }, details: { type: array, items: { type: object } } }

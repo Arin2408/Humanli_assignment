@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "target": "ES2022", "module": "CommonJS", "moduleResolution": "node10",
+    "strict": true, "esModuleInterop": true, "skipLibCheck": true,
+    "noUnusedLocals": true, "noEmit": true, "resolveJsonModule": true
+  },
+  "include": ["src", "tests", "prisma"]
+}
