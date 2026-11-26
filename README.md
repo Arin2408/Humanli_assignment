@@ -2,7 +2,8 @@
 
 A support ticket management system. Users raise tickets and track them; admins manage and resolve them.
 
-**Live app:** _link added after deployment_
+**Live app:** https://humanli-helpdesk-web.vercel.app
+**API:** https://humanli-assignment.vercel.app/api/v1 · **API docs:** https://humanli-assignment.vercel.app/api/docs
 
 ## Features
 
