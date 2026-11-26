@@ -1,4 +1,5 @@
 import { EventEmitter } from 'node:events';
+import { waitUntil } from '@vercel/functions';
 import type { Actor } from '../lib/types';
 import type { EventMap, EventName, EventPayload, Handler } from './types';
 
@@ -17,6 +18,9 @@ class EventBus {
         .catch((err) => console.error(`Event handler "${label}" failed for ${name}`, err))
         .finally(() => this.pending.delete(job));
       this.pending.add(job);
+      // On Vercel the function may be frozen once the response is sent; this keeps it alive
+      // until the handler finishes. Outside Vercel it does nothing.
+      waitUntil(job);
     });
   }
 

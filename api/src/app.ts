@@ -43,3 +43,7 @@ export function createApp() {
   app.use(errorHandler);
   return app;
 }
+
+// Vercel uses this file as the function entry and serves its default export.
+// Locally, src/server.ts calls createApp() and listens on a port instead.
+export default createApp();
